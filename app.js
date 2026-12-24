@@ -1,10 +1,14 @@
 const $=id=>document.getElementById(id), main=document.querySelector('main')
 const get=k=>{try{return localStorage.getItem(k)}catch{}}
 function save(k,v){try{localStorage.setItem(k,v)}catch{}}
-let sources=[],near=false,point=null,only=false,limit=20,stars=new Set(JSON.parse(get('stars4')||'[]'))
+let sources=[],near=false,point=null,only=false,limit=20,stars=new Set()
+try{
+ const saved=JSON.parse(get('stars4')||'[]')
+ if(Array.isArray(saved))stars=new Set(saved.filter(x=>typeof x==='string'))
+}catch{save('stars4','[]')}
 function el(tag,text,cl=''){let n=document.createElement(tag);n.textContent=text;n.className=cl;return n}
 function link(text,url){let a=el('a',text);if(/^https:\/\//.test(url))a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
-const norm=s=>s.toLowerCase().replaceAll('ё','е').replaceAll(',','.').replace(/\s+/g,' ').trim()
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/,/g,'.').replace(/krusovice/g,'крушовице').replace(/kozel/g,'козел').replace(/spaten/g,'шпатен').replace(/baltika/g,'балтика').replace(/\s+/g,' ').trim()
 const money=n=>n.toFixed(2).replace('.00','').replace('.',',')+' ₽'
 function distance(a,b){
  const r=Math.PI/180,[x,y]=point
@@ -69,17 +73,43 @@ function render(more=false){
  }
  $('more').hidden=limit>=rows.length
 }
-async function load(){
- try{
- let r=await fetch('./data/live.json',{cache:'no-store'})
- if(!r.ok)throw Error(r.status)
- let data=await r.json()
- if(!data.sources.some(s=>s.items.length))throw Error('нет цен')
+let version=0, busy=false
+function showData(data){
+ if(!data||!Array.isArray(data.sources)||!data.sources.every(s=>s&&typeof s.id==='string'&&typeof s.shop==='string'&&Array.isArray(s.items)&&s.items.every(x=>typeof x.name==='string'&&typeof x.url==='string'&&(Number.isFinite(x.price)||Array.isArray(x.shops)))))throw Error('Формат данных')
+ if(!data.sources.some(s=>s.items.length))throw Error('Пустой каталог')
+ const stamp=Date.parse(data.updated)
+ if(!Number.isFinite(stamp)||stamp<version)return false
  sources=data.sources
- $('log').replaceChildren(el('p','Сбор '+new Date(data.updated).toLocaleString('ru-RU')+'. Shopoclick — по сетям, Алкоголикам.ру — адреса, Ароматный мир — официальный сайт.'))
+ version=stamp
+ $('log').replaceChildren(el('p','Сбор '+new Date(version).toLocaleString('ru-RU')+'. Shopoclick — по сетям, Алкоголикам.ру — адреса, Ароматный мир — официальный сайт.'))
  for(let s of sources){let p=el('p','');p.append(link(s.shop+' · '+s.items.length+' поз. · '+(s.date||'')+' ↗',s.url),s.status==='ok'?'':' '+s.status);$('log').append(p)}
+ const chain=$('chain').value,sort=$('sort').value
  mode(near)
- }catch(e){$('msg').textContent='Ошибка загрузки цен. '+e.message}
+ if([...$('chain').options].some(o=>o.value===chain))$('chain').value=chain
+ $('sort').value=sort;render()
+ return true
+}
+function info(s){
+ $('info').textContent='Каталог от '+new Date(version).toLocaleDateString('ru-RU')+' · '+s
+}
+async function load(){
+ if(!version){
+  showData(JSON.parse($('snapshot').textContent))
+  info('Поиск доступен')
+ }
+ if(busy)return
+ if(!/^https?:$/.test(location.protocol)){info('Локальная копия');return}
+ busy=true
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000)
+ try{
+  const r=await fetch('./data/live.json',{cache:'no-store',signal:controller.signal})
+  if(!r.ok)throw Error(r.status)
+  const data=await r.json()
+  if(!Number.isFinite(Date.parse(data.updated))||!Array.isArray(data.sources)||!data.sources.length)throw Error('Нет каталога')
+  if(Date.parse(data.updated)>version)showData(data)
+  info('Последняя доступная версия')
+ }catch{info('Нет обновления. Поиск работает по сохранённым ценам')}
+ finally{clearTimeout(timer);busy=false}
 }
 $('city').onclick=()=>mode(false);$('local').onclick=()=>mode(true)
 $('fav').onclick=()=>{only=!only;$('fav').classList.toggle('on',only);render()}
@@ -103,4 +133,4 @@ $('age').oncancel=e=>e.preventDefault()
 $('yes').onclick=()=>{save('adult4','1');$('age').close();load()}
 $('no').onclick=()=>{$('age').textContent='Доступ только с 18 лет'}
 if(get('adult4')==='1')load();else $('age').showModal()
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)
+if(location.protocol==='https:'||location.hostname==='127.0.0.1')if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)

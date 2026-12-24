@@ -1,5 +1,5 @@
-const C='pivka-4-'+self.registration.scope
-const files=['./','./index.html','./app.js','./style.css','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./data/live.json']
+const C='pivka-5-'+self.registration.scope
+const files=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./data/live.json']
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch',e=>{

@@ -1,0 +1,11 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#151b17"><title>Хочу пивка</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="stylesheet" href="style.css"></head>
+<body><dialog id="age"><img src="icons/icon-192.png" width="72" alt=""><h2>Вам есть 18 лет?</h2><p>В каталоге есть алкогольные напитки.</p><button id="yes">Да, мне есть 18</button> <button id="no">Нет</button></dialog>
+<header><img src="icons/icon-192.png" width="45" alt="">Хочу пивка<span>Москва · 18+</span></header>
+<h1>Где дешевле?</h1>
+<form><input id="q" aria-label="Пиво" type="search" placeholder="Марка, стиль или объём"><button>Поиск</button></form>
+<nav><button id="city" class="on">По сетям</button><button id="local">По адресам</button><button id="fav">♡ Избранное</button></nav>
+<section hidden id="gps"><button id="loc">◎ Рядом со мной</button> <select id="radius" aria-label="Радиус"><option value="0">Вся Москва</option><option value="1">1 км</option><option value="3">3 км</option><option value="5">5 км</option><option value="10">10 км</option></select>
+<p id="note">Можно искать по улице или разрешить доступ к геопозиции.</p></section>
+<div class="filters"><select id="chain" aria-label="Сеть"><option value="">Все сети</option></select><select id="sort" aria-label="Сортировка"><option value="price">Цена ↑</option><option value="liter">Цена за литр ↑</option><option value="diff">Разница цен ↓</option><option value="dist" disabled>Расстояние ↑</option></select></div>
+<p id="msg" role="status">Если поиск не запустился, откройте страницу в браузере с включённым JavaScript.</p><p id="hint"></p><div id="info" class="sub" role="status"></div><main></main><button hidden id="more">Показать ещё</button><details><summary>Источники и даты</summary><div id="log"></div></details>
+<footer>Москва · 18+ · v0.5 <button id="refresh">Обновить</button></footer><script src="app.js"></script></body></html>
