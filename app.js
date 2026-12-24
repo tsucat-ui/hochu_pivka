@@ -97,7 +97,7 @@ function render(){
  if(missing.length&&!x.addr&&missing.some(w=>!addrTerms.get(w).has(k)))continue
  let opts=[]
  function add(p,t,exact){
- if(p<F.min||p>ceiling||F.exact&&!exact||missing.length&&!missing.every(w=>t?.text.includes(w)||norm(x.addr||'').includes(w)))return
+ if(kopecks(p)<it.group.low||p<F.min||p>ceiling||F.exact&&!exact||missing.length&&!missing.every(w=>t?.text.includes(w)||norm(x.addr||'').includes(w)))return
  const discount=it.ref>p?Math.round(100*(1-p/it.ref)):0
  if(F.sale&&!discount)return
  let o={it,p,t,exact,discount,unit:vol?p*1000/vol:Infinity,odd:p<25||p<it.median*.5}

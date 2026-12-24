@@ -1,4 +1,4 @@
-const defaults={theme:'Тёмная',color:'Янтарь',density:'Компактный',view:'Список',primary:'Штука',font:100,start:0,nav:'Яндекс',photos:true,animate:true,vibrate:false,scroll:true,remember:true,gps:false,eco:false,show:['Цена','Объём','₽/л','Сеть','Дата','Крепость','Расстояние','Скидка','Страна'],blocks:['Скидки','Рядом','За литр','Недавние','Рекомендации','Новинки','Избранное дешевле']}
+const defaults={guard:true,pct:70,floor:45,theme:'Тёмная',color:'Янтарь',density:'Компактный',view:'Список',primary:'Штука',font:100,start:0,nav:'Яндекс',photos:true,animate:true,vibrate:false,scroll:true,remember:true,gps:false,eco:false,show:['Цена','Объём','₽/л','Сеть','Дата','Крепость','Расстояние','Скидка','Страна'],blocks:['Скидки','Рядом','За литр','Недавние','Рекомендации','Новинки','Избранное дешевле']}
 const P={...defaults,...read('ui24',{})},book=read('book24',{}),presets=read('presets24',[]),places=read('places24',[]),recent=read('recent24',[]),queries=read('queries24',[]),codes=read('codes24',{}),positions={},basket=new Set(),byURL=new Map(),family=new Map()
 const blank=()=>({tri:{},banned:[],unknown:'Точные',second:'',third:''})
 let F={...blank(),...P.remember?read('f24',{}):{}},list='Любимое',special='',modalStop=null,toastId,focusCode=''
@@ -49,7 +49,7 @@ for(let k of networks)if(!facets.shop.has(k))facets.shop.set(k,new Set())
 $('sort').replaceChildren();for(let [k,v] of Object.entries(sorters))$('sort').add(new Option(v,k))
 $('sort').value=F.order||'smart';$('sort').onchange=()=>{topTen=false;render()}
 const ranges=[['min','max','За штуку, ₽'],['lmin','lmax','За литр, ₽'],['hmin','hmax','За 0,5 л, ₽'],['strength','upper','Крепость, %'],['discount','discountMax','Скидка, %'],['relative','relativeMax','Ниже средней, %'],['vmin','vmax','Объём, мл']]
-const bools={exact:'Только цены филиалов',sale:'Только скидки',record:'Минимум по истории',odd:'Скрыть аномалии',closed:'Скрыть закрытые по графику',known:'Объём известен',card:'Скрыть цены по карте',bulk:'Скрыть акции от нескольких штук'}
+const bools={exact:'Только цены филиалов',sale:'Только скидки',record:'Минимум по истории',closed:'Скрыть закрытые по графику',known:'Объём известен',card:'Скрыть цены по карте',bulk:'Скрыть акции от нескольких штук'}
 function filters(){
  let p=$('prices');p.replaceChildren()
  for(let [a,b,l] of ranges){
@@ -156,7 +156,7 @@ function accept(it,nets,exclude){
 }
 function acceptPrice(o){
  let {unit,p,it,discount}=o
- if(F.odd&&o.odd||F.record&&(!it.low||p>it.low)||F.discount!=null&&discount<F.discount||F.discountMax!=null&&discount>F.discountMax)return false
+ if(F.record&&(!it.low||p>it.low)||F.discount!=null&&discount<F.discount||F.discountMax!=null&&discount>F.discountMax)return false
  if((F.lmin!=null||F.lmax!=null||F.hmin!=null||F.hmax!=null||capL!==Infinity)&&(!isFinite(unit)||unit<F.lmin||unit>Math.min(capL,F.lmax??Infinity)||unit/2<F.hmin||unit/2>F.hmax))return false
  if(F.relative!=null||F.relativeMax!=null){
  let n=100*(1-p/it.avg);if(!it.avg||n<F.relative||n>F.relativeMax)return false}
@@ -292,6 +292,7 @@ function historyView(box,it){
  redraw(90)
 }
 function detail(g,prices=false){
+ if(!g.length){modal('Цена скрыта').append(node('p','Все предложения ниже выбранного порога.'),btn(guardTitle(),guardUI));return}
  const o=g[0],u=uid(o),it=o.it,{x}=it,r=book[u]??={}
  let c=modal('Карточка'),a=node('div','','tokens')
  recent.splice(0,recent.length,...[u,...recent.filter(k=>k!==u)].slice(0,24));save('recent24',recent)
@@ -303,6 +304,8 @@ function detail(g,prices=false){
  if(traits.length)c.append(node('p',traits.join(' / '),'muted'))
  const section=node('div');c.append(section)
  const all=allOffers(u)
+ const meta=it.group
+ if(P.guard)section.append(node('small',(meta.ref?'Медиана '+rub(meta.ref/100)+' · ':'')+'Порог '+rub(meta.low/100)+' · скрыто '+meta.hidden))
  let n=0
  function chunk(){
  const end=Math.min(n+8,all.length)
@@ -313,7 +316,7 @@ function detail(g,prices=false){
  }
  if(n<all.length){let b=btn('Показать ещё',()=>{b.remove();chunk()});section.append(b)}
  }
- section.append(node('h3','Все цены · '+all.length),node('small','По Москве, без фильтров. Остатки не подтверждены.'));chunk()
+ section.append(node('h3','Все цены · '+all.length),node('small','По Москве с учётом порога цен. Остатки не подтверждены.'));chunk()
  const col=group(c,'Моя оценка и заметки',!prices)
  setting(col,'Список',sel(choices(['Без списка',...classes.slice(1)]),r.status||'Без списка',v=>status(u,v==='Без списка'?'':v)))
  setting(col,'Оценка',sel({0:'Нет',1:'★',2:'★★',3:'★★★',4:'★★★★',5:'★★★★★'},r.rating||0,v=>{r.rating=+v;save('book24',book);paint()}))
@@ -338,12 +341,88 @@ function allOffers(u){
  for(let it of family.get(u)||[]){
  let {x}=it
  for(let [id,p] of x.points||[[null,x.price]]){
+ if(kopecks(p)<it.group.low)continue
  let t=stores[id]
  r.push({it,p,t,exact:!!t||!!x.addr,unit:it.vol?p*1000/it.vol:Infinity,discount:it.ref>p?Math.round(100*(1-p/it.ref)):0,odd:p<25||p<it.median*.5})
  }}
  return r.sort((a,b)=>+a.odd-+b.odd||a.p-b.p)
 }
-const allGroups=[...family.keys()].map(u=>allOffers(u).slice(0,1))
+// Сравниваем в копейках. Порог считается один раз по всей Москве до фильтрации.
+function priceReference(values){
+ if(values.length<3)return 0
+ const a=values.slice().sort((a,b)=>a-b),m=a.length>>1
+ return a.length%2?a[m]:(a[m-1]+a[m])/2
+}
+function floorFor(median,percent,min){
+ return Math.max(Math.round(min*100),Math.ceil(median*percent/100))
+}
+const kopecks=p=>Math.round(p*100)
+const references=[]
+for(const rows of family.values()){
+ const prices=rows.flatMap(({x})=>x.points?x.points.map(a=>kopecks(a[1])):[kopecks(x.price)])
+ const group={prices,ref:priceReference(prices),rows}
+ references.push(group)
+ for(const it of rows){
+  it.group=group
+  it.rawHistory=it.history
+ }
+}
+function summary(percent,min,apply=false){
+ let hidden=0,total=0
+ for(const g of references){
+  const low=floorFor(g.ref,percent,min)
+  const count=g.prices.reduce((n,p)=>n+(p<low),0)
+  hidden+=count;total+=g.prices.length
+  if(!apply)continue
+  g.low=low;g.hidden=count
+  for(const it of g.rows){
+   it.history=Object.fromEntries(Object.entries(it.rawHistory).filter(([d,p])=>kopecks(p)>=low))
+   const vals=Object.values(it.history).filter(p=>p>0)
+   it.low=vals.length?Math.min(...vals):null
+   it.avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null
+   const past=Object.values(it.x.history||{}).filter(p=>kopecks(p)>=low)
+   it.ref=it.x.old||(past.length>=3?past.reduce((a,b)=>a+b,0)/past.length:0)
+  }
+ }
+ return 'По всему каталогу скрыто '+hidden.toLocaleString('ru-RU')+' из '+total.toLocaleString('ru-RU')+' цен'
+}
+function guardTitle(){return P.guard?'Порог цен · '+P.pct+'% и '+P.floor+' ₽':'Порог цен · выключен'}
+function guardUI(){
+ let c=modal('Порог цен'),on=node('input'),pct=node('input'),min=node('input'),label=node('b'),info=node('p'),example=node('div','','muted')
+ on.type='checkbox';on.id='guardOn';on.checked=P.guard
+ pct.type='range';pct.id='percent';pct.min=0;pct.max=100;pct.step=1;pct.value=P.pct;pct.style.width='100%'
+ min.type='number';min.id='floor';min.min=0;min.max=10000;min.step=1;min.inputMode='numeric';min.value=P.floor;min.style.width='90px'
+ setting(c,'Скрывать слишком низкие цены',on)
+ c.append(label,pct)
+ setting(c,'Минимум за упаковку, ₽',min)
+ c.append(example,info,node('p','Сравниваем цены одной карточки по Москве. Для медианы нужны хотя бы три цены. Если их меньше, действует только минимум в рублях. Настройка сохраняется при сбросе фильтров.','muted'))
+ function preview(){
+  pct.disabled=min.disabled=!on.checked
+  label.textContent=pct.value+'% от медианы'
+  example.textContent=on.checked?'При медиане 100 ₽ покажем цены от '+rub(floorFor(10000,+pct.value,+min.value)/100)+'.':'Показываем все цены, включая подозрительные.'
+  info.textContent=summary(on.checked?+pct.value:0,on.checked?+min.value:0)
+ }
+ on.onchange=pct.oninput=min.oninput=preview
+ preview()
+ let actions=node('div','','tokens')
+ actions.append(btn('По умолчанию',()=>{on.checked=true;pct.value=70;min.value=45;preview()}),btn('Применить',()=>{
+  if(on.checked&&(!min.value||!min.reportValidity()))return
+  P.guard=on.checked;P.pct=+pct.value;if(on.checked)P.floor=+min.value
+  save('ui24',P);applyGuard();$('sheet').close()
+  if(tab!==4)render()
+ },'gold'))
+ c.append(actions)
+}
+let allGroups=[]
+function applyGuard(){
+ const message=summary(P.guard?P.pct:0,P.guard?P.floor:0,true)
+ for(let b of document.querySelectorAll('.guardButton'))b.textContent=guardTitle()
+ $('guardInfo').textContent=message
+ allGroups=[...family.keys()].map(u=>allOffers(u).slice(0,1)).filter(a=>a.length)
+ for(const u of basket)if(!allOffers(u).length)basket.delete(u)
+ $('vs').hidden=!basket.size;$('vs').textContent='Сравнить · '+basket.size
+}
+
 $('vs').onclick=()=>{
  let c=modal('Сравнение'),box=node('div','','scroll'),t=node('table');box.append(t);c.append(box)
  let a=[...basket].map(u=>allOffers(u)[0]).filter(Boolean)
@@ -351,7 +430,7 @@ $('vs').onclick=()=>{
  const r=t.insertRow();r.append(node('th',label));let arr=a.map(f)
  for(let n of arr){let z=r.insertCell();z.textContent=typeof n==='string'?n:isFinite(n)?+n.toFixed(2):'—';if(win&&isFinite(n)&&n*win===Math.min(...arr.filter(Number.isFinite).map(v=>v*win)))z.className='best'}
  }
- c.append(node('small','По первым ценам по городу без аномалий, если доступны.'),btn('Очистить сравнение',()=>{basket.clear();$('vs').hidden=true;$('sheet').close();paint()}))
+ c.append(node('small','По первым ценам по городу с учётом порога.'),btn('Очистить сравнение',()=>{basket.clear();$('vs').hidden=true;$('sheet').close();paint()}))
 }
 function locationLink(t,route){
  let a=t.lat,b=t.lon
@@ -490,7 +569,7 @@ $('mic').onclick=()=>{
 async function updates(manual){
  if(location.protocol==='file:')return manual&&notify('Обновления доступны на сайте')
  try{let r=await fetch('version.json',{cache:'no-store'}),d=await r.json()
- if(Date.parse(d.updated)>Date.parse(D.updated)||d.version.localeCompare('2.4',undefined,{numeric:true})>0){if(confirm('Доступно обновление. Загрузить?'))location.replace(location.pathname+'?v='+Date.now())}
+ if(Date.parse(d.updated)>Date.parse(D.updated)||d.version.localeCompare('2.5',undefined,{numeric:true})>0){if(confirm('Доступно обновление. Загрузить?'))location.replace(location.pathname+'?v='+Date.now())}
  else if(manual)notify('На сайте та же версия')
  }catch{if(manual)notify('Не удалось получить версию сайта')}
 }
@@ -518,6 +597,9 @@ $('scan').onclick=()=>{
 }
 function start(){
  applyUI();custom();home()
+ $('guard').onclick=guardUI
+ $('custom').prepend(btn(guardTitle(),guardUI,'guardButton'))
+ applyGuard()
  document.addEventListener('click',()=>P.vibrate&&navigator.vibrate?.(12))
  go(P.start)
  if(P.gps)$('geo').click()

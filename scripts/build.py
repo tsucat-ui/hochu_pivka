@@ -26,4 +26,4 @@ page=read('template.html').replace('/*style*/',read('vendor/leaflet.css')+read('
 page=page.replace('SNAPSHOT',dump(d)).replace('/*leaf*/','\n;'.join(read('vendor/'+n+'.js') for n in ('leaflet','leaflet.markercluster','zxing'))).replace('/*code*/',read('app.js').replace('/*plus*/',read('plus.js')))
 (root/'index.html').write_text(page,encoding='utf8')
 
-(root/'version.json').write_text(dump(dict(version='2.4',updated=d['updated'])))
+(root/'version.json').write_text(dump(dict(version='2.5',updated=d['updated'])))
