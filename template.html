@@ -1,21 +1,19 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101a17"><title>Хочу пивка · Москва</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><style>/*style*/</style></head>
 <body><dialog id="age"><h2>Вам уже есть 18 лет?</h2><p>Каталог включает алкогольные напитки.</p><button id="yes" class="gold">Да, войти</button> <button id="no">Нет</button></dialog>
-<header><b>Хочу пивка<span>.</span></b><small>Москва　18+</small></header>
+<header><b>Хочу пивка<span>.</span></b><small>Москва · 18+</small><button id="quick">Вид</button></header>
 <section id="top">
-<form id="search"><input type="search" id="q" placeholder="Марка, стиль или сеть" aria-label="Поиск"><button class="gold">Найти</button></form>
+<form id="search"><input type="search" id="q" placeholder="Марка, стиль или сеть" aria-label="Поиск"><button class="gold">Найти</button></form><div id="suggest" hidden></div><div class="tools"><button id="scan">▥ Сканер</button><button id="mic">Голос</button><button id="keep">＋ Поиск</button><button id="send">Поделиться</button></div><div id="active"></div>
 <div class="line"><button id="geo">◎ Рядом</button><select id="radius" aria-label="Радиус"><option value="0">Москва</option></select><button id="filter">Фильтры</button></div>
-<div id="place"></div>
-<details id="manual"><summary>Выбрать адрес вручную</summary><input id="street" placeholder="Улица или ориентир" aria-label="Адрес"><div id="addresses"></div></details>
-<div id="panel" hidden><div class="grid"><select id="style" aria-label="Стиль"></select><select id="country" aria-label="Страна"></select><select id="pack" aria-label="Упаковка"></select><select id="vol" aria-label="Объём"></select>
-<input id="min" placeholder="Цена от ₽" type="number" min="0"><input id="max" placeholder="До ₽" type="number" min="0"><input id="strength" placeholder="Крепость от %" type="number" min="0"><input id="upper" placeholder="До %" type="number" min="0"></div>
-<label><input type="checkbox" id="sale"> Только скидки</label><label><input type="checkbox" id="exact"> Только цены филиалов</label>
-<h3>Торговые сети</h3><div id="chains" class="grid"></div><button id="clear">Сбросить фильтры</button> <button id="apply" class="gold">Показать</button></div>
-<div id="chips"></div></section>
+<div id="saved"></div><div id="place"></div>
+<details id="manual"><summary>Выбрать адрес вручную</summary><div id="places"></div><button id="pin">Сохранить точку</button><input id="street" placeholder="Улица или ориентир" aria-label="Адрес"><div id="addresses"></div></details>
+<dialog id="panel"><div class="row"><h2>Фильтры</h2><button id="clear">Сбросить</button></div>
+<div id="prices" class="grid"></div><div id="switches"></div><p class="muted">Нажмите один раз, чтобы включить, дважды — исключить, трижды — снять выбор.</p><div id="groups"></div><div class="dock"><button id="apply" class="gold">Показать</button></div></dialog>
+<div id="shelf"></div><div id="collection"></div><div id="chips"></div></section>
 <section id="mapbox" hidden><div id="map"></div><button id="area">Искать в этой области</button><small>Цифра на метке — цена филиала в ₽. Точка — магазин. Подложка требует интернета.</small></section>
 <div id="toolbar"><h2 id="title"></h2><select id="sort" aria-label="Сортировка"><option value="smart">Выгоднее</option><option value="price">Цена ↑</option><option value="liter">₽ за литр ↑</option><option value="dist">Ближе</option><option value="sale">Скидка ↓</option></select></div>
 <div id="msg" role="status"></div><main></main><button id="more" hidden>Показать ещё</button>
-<section id="settings" hidden><h2>Настройки</h2><p>Вес критериев при сортировке «Выгоднее». Чем выше значение, тем сильнее влияние.</p><div id="weights"></div><h2>Источники и даты</h2><div id="log"></div><p>Городские цены по Shopoclick. Адресные цены по Алкоголикам.ру и сайту «Ароматный мир». Сверяйте тару, наличие и условия скидок на месте. Метка ⚠ означает цену ниже 25 ₽ или половины медианы по филиалам этой карточки.</p><p>Расстояния по прямой. GPS не сохраняется. При открытии карты загружаются плитки видимой области. Нажатие на адрес или маршрут открывает Яндекс Карты.</p></section>
-<footer>v1.0 · Магазины и карта © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL · <a href="https://download.bbbike.org/osm/bbbike/Moscow/">BBBike</a> 19.12.2026</footer>
-<nav></nav><script type="application/json" id="data">SNAPSHOT</script><script>/*leaf*/
+<section id="settings" hidden><h2>Настройки</h2><div id="custom"></div><p>Вес критериев при сортировке «Выгоднее». Чем выше значение, тем сильнее влияние.</p><div id="weights"></div><h2>Источники и даты</h2><div id="log"></div><p>Городские цены по Shopoclick. Адресные цены по Алкоголикам.ру и сайту «Ароматный мир». Сверяйте тару, наличие и условия скидок на месте. Метка ⚠ означает цену ниже 25 ₽ или половины медианы по филиалам этой карточки.</p><p>Расстояния по прямой. GPS не сохраняется. При открытии карты загружаются плитки видимой области. Нажатие на адрес или маршрут открывает Яндекс Карты.</p></section>
+<footer>v2.4 · Магазины и карта © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL · <a href="https://download.bbbike.org/osm/bbbike/Moscow/">BBBike</a> 19.12.2026</footer>
+<dialog id="sheet"><div class="row sticky"><h2 id="heading"></h2><button id="close">Закрыть</button></div><div id="content"></div></dialog><div id="toast" hidden></div><button class="gold" id="vs" hidden></button><nav></nav><script type="application/json" id="data">SNAPSHOT</script><script>/*leaf*/
 </script><script>(()=>{/*code*/
 })()</script></body></html>

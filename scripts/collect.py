@@ -88,10 +88,11 @@ def run():
                 earlier={x['url']:x for x in old.get('items',[])}
                 for x in items:
                     before=earlier.get(x['url'])
-                    if not before:continue
+                    if not before:
+                        x['new']=bool(earlier);continue
                     h=before.get('history',{})
                     h[old['date']]=before['price']
-                    x['history']={d:h[d] for d in sorted(h)[-30:] if d<date}
+                    x['history']={d:h[d] for d in sorted(h)[-365:] if d<date}
             if date<old.get('date',''):raise ValueError('Источник вернул старую дату')
             print(id,date,len(items),sum(len(x.get('shops',[])) for x in items),flush=True)
             return dict(id=id,shop=chains.get(k,'Ароматный мир'),url=url,date=date,items=items,status='ok')
