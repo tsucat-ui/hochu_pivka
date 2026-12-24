@@ -5,7 +5,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 file=Path(__file__).resolve().parents[1]/'data/live.json'
 now=dt.datetime.now(dt.timezone(dt.timedelta(hours=3)))
-chains=dict(diksi='Дикси',pyaterochka='Пятёрочка',perekrestok='Перекрёсток',chizhik='Чижик',metro='METRO',globus='Глобус',ashan='Ашан',magnit='Магнит',lenta='Лента',spar='SPAR',bristol='Бристоль',winlab='ВинЛаб',magnoliya='Магнолия',alkoteka='Алкотека')
+chains=dict(winestyle='Винстайл',kuulklever='КуулКлевер',diksi='Дикси',pyaterochka='Пятёрочка',perekrestok='Перекрёсток',chizhik='Чижик',metro='METRO',globus='Глобус',ashan='Ашан',magnit='Магнит',lenta='Лента',spar='SPAR',bristol='Бристоль',winlab='ВинЛаб',magnoliya='Магнолия',alkoteka='Алкотека')
 def fetch(url):
     with urlopen(Request(url,headers={'User-Agent':'PivkaCatalog/0.4'}),timeout=18) as r:
         return r.read().decode('utf8')
@@ -39,7 +39,13 @@ def am(key,url):
     return str(now.date()),rows
 def local(key,url):
     s=fetch(url)
-    stamp=match(chains[key]+r' (\d\d\.\d\d)',s)
+    page=s
+    for i in range(2,31):
+        if f'href="/moskva/{key}/pivo/?page={i}"' not in page:break
+        try:page=fetch(url+'?page='+str(i))
+        except Exception as e:print(e);break
+        s+=page
+    stamp=match(('Красное&amp;Белое' if key=='kb' else chains[key])+r' (\d\d\.\d\d)',s)
     date=dt.datetime.strptime(stamp+'.'+str(now.year),'%d.%m.%Y').date()
     if date>now.date():date=date.replace(year=now.year-1)
     rows=[]
@@ -50,26 +56,42 @@ def local(key,url):
         rows.append(dict(name=clean(a[2]),url=u))
     def detail(x):
         try:
-            time.sleep(.4)
+            time.sleep(.55)
             raw=json.loads(html.unescape(match('data-shops="(.*?)"',fetch(x['url']))))
             shops=[[la,lo,p,ad] for la,lo,p,ad,*_ in raw if 54<la<57 and 35<lo<40 and 0<p<100000 and ad]
             if shops:return dict(**x,shops=shops)
         except Exception as e:print(x['url'],e,flush=True)
-    with ThreadPoolExecutor(2) as pool:
-        found=list(filter(None,pool.map(detail,rows[:int(os.getenv('DETAIL_LIMIT','12'))])))
+    rows=list({r["url"]:r for r in rows}.values())
+    print(key,'cards',len(rows),flush=True)
+    with ThreadPoolExecutor(3) as pool:
+        found=list(filter(None,pool.map(detail,rows)))
+    print(key,'details',len(found),flush=True)
+    known={x['url'] for x in found}
+    missing=[x for x in rows if x['url'] not in known]
+    if missing and len(missing)<=20:
+        time.sleep(2)
+        with ThreadPoolExecutor(2) as pool:found.extend(filter(None,pool.map(detail,missing)))
     return str(date),found
 def run():
     prev={s['id']:s for s in json.loads(file.read_text())['sources'] if 'id' in s}
-    jobs=[(city,k,'https://shopoclick.ru/magazin/'+k+'/pivo') for k in chains if k!='5ka']
+    jobs=[(city,k,'https://shopoclick.ru/magazin/'+k+'/pivo') for k in chains if k not in ['5ka','kb']]
     jobs+=[(am,'am','https://amwine.ru/catalog/pivo/')]
-    jobs+=[(local,k,'https://alkogolikam.ru/moskva/'+k+'/pivo/') for k in ['5ka','lenta','magnit']]
+    jobs+=[(local,k,'https://alkogolikam.ru/moskva/'+k+'/pivo/') for k in ['5ka','lenta','magnit','kb']]
     def collect(job):
         fn,k,url=job
         id=fn.__name__+'-'+k
         old=prev.get(id,{})
         try:
             date,items=fn(k,url)
-            if not items or len(items)<len(old.get('items',[]))*.5:raise ValueError('Пустой или неполный ответ')
+            if not items or fn!=am and len(items)<len(old.get('items',[]))*.5:raise ValueError('Пустой или неполный ответ')
+            if fn==city:
+                earlier={x['url']:x for x in old.get('items',[])}
+                for x in items:
+                    before=earlier.get(x['url'])
+                    if not before:continue
+                    h=before.get('history',{})
+                    h[old['date']]=before['price']
+                    x['history']={d:h[d] for d in sorted(h)[-30:] if d<date}
             if date<old.get('date',''):raise ValueError('Источник вернул старую дату')
             print(id,date,len(items),sum(len(x.get('shops',[])) for x in items),flush=True)
             return dict(id=id,shop=chains.get(k,'Ароматный мир'),url=url,date=date,items=items,status='ok')
@@ -82,5 +104,5 @@ def run():
     tmp.write_text(json.dumps(dict(updated=now.isoformat(),sources=results),ensure_ascii=False,separators=(',',':')),encoding='utf8')
     tmp.replace(file)
 if __name__=='__main__':
-    chains.update({'5ka':'Пятёрочка'})
+    chains.update({'5ka':'Пятёрочка','kb':'Красное & Белое'})
     run()
